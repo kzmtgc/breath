@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ひと呼吸 — みんなの呼吸を並べる</title>
+<style>
+  :root { --bg:#0e1424; --panel:#161e33; --line:#2a3552; --text:#e9edf6; --muted:#9aa6c1; --accent:#f3b46b; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:14px 20px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; font-weight:600; margin:0; letter-spacing:.05em; }
+  .tabs button { background:none; border:1px solid var(--line); color:var(--muted); padding:6px 12px; border-radius:999px; margin-left:6px; cursor:pointer; font-size:13px; }
+  .tabs button.on { color:var(--text); border-color:var(--accent); }
+  main { display:grid; grid-template-columns:minmax(300px,380px) 1fr; height:calc(100% - 55px); }
+  @media (max-width:820px){ main{ grid-template-columns:1fr; height:auto; } }
+  .side { padding:20px; border-right:1px solid var(--line); overflow:auto; }
+  .stage { position:relative; overflow:hidden; }
+  canvas { display:block; width:100%; height:100%; }
+  .step { display:none; } .step.on { display:block; }
+  h2 { font-size:15px; margin:0 0 6px; } p.hint { color:var(--muted); font-size:13px; line-height:1.7; margin:0 0 16px; }
+  label.f { display:block; font-size:13px; color:var(--muted); margin:14px 0 6px; }
+  input[type=text] { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:15px; }
+  .range { display:flex; align-items:center; gap:10px; font-size:12px; color:var(--muted); }
+  .range input { flex:1; accent-color:var(--accent); }
+  .btn { display:inline-block; width:100%; margin-top:18px; padding:12px; border-radius:12px; border:none; background:var(--accent); color:#2a1a08; font-weight:700; font-size:15px; cursor:pointer; }
+  .btn.ghost { background:none; border:1px solid var(--line); color:var(--text); font-weight:500; }
+  .hold { width:100%; height:120px; margin-top:12px; border-radius:16px; border:1px dashed var(--accent); background:rgba(243,180,107,.08);
+    color:var(--text); font-size:16px; cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:none; }
+  .hold.down { background:rgba(243,180,107,.28); }
+  .count { font-size:13px; color:var(--muted); margin-top:10px; text-align:center; }
+  .card { margin-top:16px; padding:14px; border-radius:12px; background:var(--panel); font-size:14px; line-height:1.8; }
+  .card b { color:var(--accent); }
+  .status { font-size:12px; color:var(--muted); margin-top:10px; min-height:1em; }
+  .legend { position:absolute; left:16px; bottom:12px; font-size:12px; color:var(--muted); }
+  .total { position:absolute; right:16px; top:12px; font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>ひと呼吸</h1>
+  <div class="tabs">
+    <button id="tabIn" class="on">はじまりの呼吸</button>
+    <button id="tabOut">おわりの呼吸</button>
+  </div>
+</header>
+<main>
+  <section class="side">
+    <!-- 1: 名前とパラメーター -->
+    <div class="step on" id="s1">
+      <h2 id="s1title">いまの自分に近づける</h2>
+      <p class="hint">考えずに、指が動くままにスライダーを動かしてください。右の形が「いまの自分っぽい」と思えたらOKです。</p>
+      <label class="f">名前（ニックネームでOK）</label>
+      <input type="text" id="name" maxlength="12" placeholder="例：たぐち">
+      <label class="f">いろ</label>
+      <div class="range">あたたかい<input type="range" id="hue" min="0" max="100" value="30">つめたい</div>
+      <label class="f">かたち</label>
+      <div class="range">まるい<input type="range" id="edge" min="0" max="100" value="20">とがった</div>
+      <label class="f">ゆらぎ</label>
+      <div class="range">しずか<input type="range" id="wob" min="0" max="100" value="30">ざわざわ</div>
+      <button class="btn" id="toBreath">つぎへ：呼吸する</button>
+    </div>
+    <!-- 2: 呼吸を記録 -->
+    <div class="step" id="s2">
+      <h2>3回、深呼吸をする</h2>
+      <p class="hint">息を<b>吸うあいだボタンを押し続け</b>、<b>吐くときに離して</b>ください。スペースキーでもできます。あなたの呼吸の速さが、そのまま形の動きになります。</p>
+      <button class="hold" id="hold">押して、吸う　／　離して、吐く</button>
+      <div class="count" id="cnt">あと 3 回</div>
+      <button class="btn ghost" id="back1">戻る</button>
+    </div>
+    <!-- 3: 結果と送信 -->
+    <div class="step" id="s3">
+      <h2>あなたのひと呼吸</h2>
+      <div class="card" id="result"></div>
+      <button class="btn" id="send">みんなの場に置く</button>
+      <button class="btn ghost" id="redo">もう一度呼吸する</button>
+      <div class="status" id="status"></div>
+    </div>
+  </section>
+  <section class="stage">
+    <canvas id="cv"></canvas>
+    <div class="total" id="total"></div>
+    <div class="legend" id="legend">右の場には、置かれた呼吸がそれぞれの速さで並びます。</div>
+  </section>
+</main>
+
+<script>
+/* ===== 設定 ===== */
+// Apps Scriptの「ウェブアプリのURL」をここに貼る（または ?api=URL で渡す）
+const API_DEFAULT = "";
+const qs = new URLSearchParams(location.search);
+const API = qs.get("api") || API_DEFAULT;
+const ROOM = qs.get("room") || "fd13";
+const DEMO = qs.has("demo") || !API;          // APIがなければデモ（この端末の中だけ）
+const POLL_MS = 4000;
+const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+
+/* ===== 状態 ===== */
+let mode = qs.get("mode") === "out" ? "out" : "in";
+const me = { name:"", hue:30, edge:20, wob:30, inhale:4000, exhale:4000 };
+let breaths = [], pressStart = 0, releaseAt = 0, holding = false;
+let others = [];               // 場に並ぶ記録
+let previewPhase = null;       // 記録中のプレビュー用（押している間は膨らむ）
+
+const $ = id => document.getElementById(id);
+function setStep(n){ ["s1","s2","s3"].forEach((s,i)=>$(s).classList.toggle("on", i===n-1)); }
+function setMode(m){
+  mode = m; $("tabIn").classList.toggle("on", m==="in"); $("tabOut").classList.toggle("on", m==="out");
+  $("s1title").textContent = m==="in" ? "いまの自分に近づける" : "授業を終えた、いまの自分に近づける";
+  $("legend").textContent = m==="in" ? "右の場には、置かれた呼吸がそれぞれの速さで並びます。"
+    : "おわりの呼吸：うすい輪がはじまりの呼吸、明るい形がいまの呼吸です。";
+  setStep(1); load();
+}
+$("tabIn").onclick = ()=>setMode("in"); $("tabOut").onclick = ()=>setMode("out");
+try { me.name = localStorage.getItem("hitokokyu_name") || ""; $("name").value = me.name; } catch(e){}
+["hue","edge","wob"].forEach(k => $(k).oninput = e => me[k] = +e.target.value);
+$("name").oninput = e => me.name = e.target.value.trim();
+
+$("toBreath").onclick = () => {
+  if (!me.name) { $("name").focus(); $("name").placeholder = "名前を入れてください"; return; }
+  try { localStorage.setItem("hitokokyu_name", me.name); } catch(e){}
+  breaths = []; releaseAt = 0; $("cnt").textContent = "あと 3 回"; setStep(2);
+};
+$("back1").onclick = () => setStep(1);
+$("redo").onclick = () => { breaths = []; releaseAt = 0; $("cnt").textContent = "あと 3 回"; setStep(2); };
+
+/* ===== 呼吸の記録（押す＝吸う／離す＝吐く） ===== */
+function down(){ if (holding) return; holding = true; $("hold").classList.add("down");
+  const now = performance.now();
+  if (releaseAt && breaths.length) breaths[breaths.length-1].ex = Math.min(12000, Math.max(800, now - releaseAt));
+  pressStart = now; }
+function up(){ if (!holding) return; holding = false; $("hold").classList.remove("down");
+  const now = performance.now();
+  breaths.push({ in: Math.min(12000, Math.max(800, now - pressStart)), ex: null });
+  releaseAt = now;
+  const left = 3 - breaths.length;
+  if (left > 0) { $("cnt").textContent = `あと ${left} 回（ゆっくり吐いてから、また押す）`; }
+  else { $("cnt").textContent = "最後に、ゆっくり吐ききってください…";
+    setTimeout(finish, 2600); }
+}
+function finish(){
+  const last = breaths[breaths.length-1]; if (last.ex == null) last.ex = Math.max(1500, performance.now() - releaseAt);
+  const exs = breaths.map(b=>b.ex).filter(Boolean);
+  me.inhale = Math.round(breaths.reduce((a,b)=>a+b.in,0)/breaths.length);
+  me.exhale = Math.round(exs.reduce((a,b)=>a+b,0)/exs.length);
+  const cyc = (me.inhale + me.exhale)/1000, perMin = (60/cyc).toFixed(1);
+  const prev = mine("in");
+  let cmp = "";
+  if (mode === "out" && prev) {
+    const pc = (prev.inhale + prev.exhale)/1000;
+    cmp = `<br>はじまりの呼吸（1回 ${pc.toFixed(1)}秒）から、<b>${cyc > pc ? "ゆっくり" : cyc < pc ? "はやく" : "同じくらい"}</b>になりました。`;
+  }
+  $("result").innerHTML = `吸う <b>${(me.inhale/1000).toFixed(1)}秒</b>・吐く <b>${(me.exhale/1000).toFixed(1)}秒</b><br>1分あたり約 <b>${perMin}回</b> の呼吸${cmp}`;
+  $("status").textContent = ""; setStep(3);
+}
+const hold = $("hold");
+hold.addEventListener("pointerdown", e => { e.preventDefault(); down(); });
+hold.addEventListener("pointerup", up); hold.addEventListener("pointerleave", () => holding && up());
+window.addEventListener("keydown", e => { if (e.code==="Space" && $("s2").classList.contains("on")) { e.preventDefault(); if(!e.repeat) down(); } });
+window.addEventListener("keyup", e => { if (e.code==="Space" && $("s2").classList.contains("on")) { e.preventDefault(); up(); } });
+
+/* ===== 送信と読み込み（擬似的な同期） ===== */
+function record(){ return { room:ROOM, day:today, mode, name:me.name, hue:me.hue, edge:me.edge, wob:me.wob,
+  inhale:me.inhale, exhale:me.exhale, t:Date.now() }; }
+function mine(m){ return others.filter(o=>o.mode===m && o.name===me.name).sort((a,b)=>b.t-a.t)[0]; }
+
+$("send").onclick = async () => {
+  const r = record();
+  $("status").textContent = "置いています…";
+  if (DEMO) { const all = demoAll(); all.push(r); localStorage.setItem("hitokokyu_demo", JSON.stringify(all));
+    $("status").textContent = "置きました（デモ：この端末の中だけ）"; load(); return; }
+  try {
+    await fetch(API, { method:"POST", mode:"no-cors", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify(r) });
+    $("status").textContent = "置きました。右の場に数秒で出てきます。";
+    setTimeout(load, 1200);
+  } catch(e) { $("status").textContent = "送れませんでした。もう一度押すか、Zoomのチャットで呼吸の秒数を共有してください。"; }
+};
+function demoAll(){ try { return JSON.parse(localStorage.getItem("hitokokyu_demo") || "[]"); } catch(e){ return []; } }
+async function load(){
+  let rows = [];
+  if (DEMO) rows = demoAll().concat(demoSeed());
+  else {
+    try { const res = await fetch(`${API}?room=${encodeURIComponent(ROOM)}&day=${today}`, { cache:"no-store" });
+      rows = await res.json(); } catch(e) { return; }
+  }
+  rows = rows.filter(r => r.room===ROOM && r.day===today);
+  // 同じ人・同じモードは最新の1件だけ
+  const latest = {};
+  rows.forEach(r => { const k = r.mode+"|"+r.name; if (!latest[k] || latest[k].t < r.t) latest[k] = r; });
+  others = Object.values(latest).map(r => ({ ...r, hue:+r.hue, edge:+r.edge, wob:+r.wob, inhale:+r.inhale, exhale:+r.exhale, t:+r.t }));
+  layout();
+}
+function demoSeed(){ // デモ用の仮の参加者（本番では出ない）
+  const n = ["みやざき","たかぎ","うえ","いわはま","たていし","くすき"];
+  return n.flatMap((nm,i)=>[
+    { room:ROOM, day:today, mode:"in", name:nm, hue:(i*17)%100, edge:(i*23)%100, wob:(i*31)%100, inhale:2600+i*300, exhale:3000+i*250, t:1 },
+    { room:ROOM, day:today, mode:"out", name:nm, hue:Math.max(0,(i*17)%100-20), edge:Math.max(0,(i*23)%100-25), wob:Math.max(0,(i*31)%100-30), inhale:3600+i*300, exhale:4600+i*300, t:2 } ]);
+}
+setInterval(() => { if (!DEMO) load(); }, POLL_MS);
+
+/* ===== 描画 ===== */
+const cv = $("cv"), ctx = cv.getContext("2d");
+let W=0, H=0, DPR = Math.min(2, window.devicePixelRatio||1), slots = [];
+function resize(){ const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W*DPR; cv.height = H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); layout(); }
+window.addEventListener("resize", resize);
+
+function people(){ // 表示する人ごとに in/out をまとめる
+  const by = {};
+  others.forEach(o => { (by[o.name] ||= {})[o.mode] = o; });
+  return Object.entries(by).map(([name,v]) => ({ name, in:v.in, out:v.out }))
+    .filter(p => mode==="in" ? p.in : (p.out || p.in)).sort((a,b)=>a.name.localeCompare(b.name,"ja"));
+}
+function layout(){
+  const ps = people(); const n = Math.max(1, ps.length);
+  const cols = Math.ceil(Math.sqrt(n * W / Math.max(1,H))), rows = Math.ceil(n/cols);
+  const top = 36, bottom = 40, cw = W/cols, ch = (H - top - bottom)/rows;
+  slots = ps.map((p,i) => ({ p, x: cw*(i%cols + .5), y: top + ch*(Math.floor(i/cols) + .5), r: Math.min(cw,ch)*.26,
+    seed: [...p.name].reduce((a,c)=>a+c.charCodeAt(0),0) }));
+  $("total").textContent = ps.length ? `${ps.length}人の呼吸` : "";
+}
+// あたたかい（橙）→ 赤 → 桃 → 紫 → つめたい（青）。緑を通らないように逆回り
+function color(h, a=1, light=62){ const hue = (28 - (h/100)*173 + 360) % 360; return `hsla(${hue},80%,${light}%,${a})`; }
+function breathScale(p, t, seed){ // 0〜1：吸うで大きく、吐くで小さく
+  const cyc = p.inhale + p.exhale, x = (t + seed*97) % cyc;
+  if (x < p.inhale) { const k = x/p.inhale; return .5 - .5*Math.cos(Math.PI*k); }
+  const k = (x - p.inhale)/p.exhale; return .5 + .5*Math.cos(Math.PI*k);
+}
+function shape(cx, cy, r, p, t, seed, alpha=1, stroke=false){
+  const pts = 120, sharp = p.edge/100, wob = p.wob/100;
+  const lobes = 3 + Math.round(sharp*6);
+  ctx.beginPath();
+  for (let i=0;i<=pts;i++){
+    const a = i/pts*Math.PI*2;
+    const spike = Math.pow(Math.abs(Math.cos(a*lobes/2)), 1 + sharp*6) * sharp * .35;
+    const w = wob*.08*Math.sin(a*5 + t/400 + seed) + wob*.05*Math.sin(a*9 - t/260 + seed*2);
+    const rr = r*(1 - sharp*.15 + spike + w);
+    const x = cx + rr*Math.cos(a), y = cy + rr*Math.sin(a);
+    i ? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+  }
+  ctx.closePath();
+  if (stroke){ ctx.strokeStyle = color(p.hue, alpha*.7, 70); ctx.lineWidth = 1.5; ctx.stroke(); return; }
+  const g = ctx.createRadialGradient(cx, cy, r*.1, cx, cy, r*1.3);
+  g.addColorStop(0, color(p.hue, alpha, 78)); g.addColorStop(1, color(p.hue, alpha*.15, 45));
+  ctx.shadowColor = color(p.hue, alpha*.8, 60); ctx.shadowBlur = 30;
+  ctx.fillStyle = g; ctx.fill(); ctx.shadowBlur = 0;
+}
+function frame(t){
+  ctx.clearRect(0,0,W,H);
+  // 自分のプレビュー（手順1・2のあいだは大きく中央に）
+  const editing = $("s1").classList.contains("on") || $("s2").classList.contains("on");
+  if (editing){
+    const p = { ...me };
+    let s;
+    if ($("s2").classList.contains("on")) { // 押している間はふくらみ、離すとしぼむ
+      const now = performance.now();
+      previewPhase = previewPhase ?? 0;
+      const target = holding ? 1 : 0, rate = holding ? 1/ (me.inhale||4000) : 1/(me.exhale||4000);
+      previewPhase += (target - previewPhase) * Math.min(1, 16*rate*3);
+      s = previewPhase;
+    } else s = breathScale(p, t, 0);
+    const R = Math.min(W,H)*.22;
+    shape(W/2, H/2, R*(.6 + .45*s), p, t, 0);
+    ctx.fillStyle = "rgba(233,237,246,.7)"; ctx.font = "14px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(me.name || "あなた", W/2, H/2 + R*1.35);
+  } else {
+    slots.forEach(({p,x,y,r,seed}) => {
+      const cur = mode==="out" ? (p.out || p.in) : p.in;
+      if (mode==="out" && p.in && p.out) { // はじまりの呼吸をうすい輪で
+        shape(x, y, r*(.6 + .45*breathScale(p.in, t, seed)), p.in, t, seed, .55, true);
+      }
+      const a = (mode==="out" && !p.out) ? .35 : 1;
+      shape(x, y, r*(.6 + .45*breathScale(cur, t, seed)), cur, t, seed, a);
+      ctx.fillStyle = `rgba(233,237,246,${a*.75})`; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
+      const sec = ((cur.inhale+cur.exhale)/1000).toFixed(1);
+      ctx.fillText(`${p.name}　${sec}秒`, x, y + r*1.45);
+    });
+    if (!slots.length){ ctx.fillStyle = "rgba(154,166,193,.8)"; ctx.font = "14px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("まだ誰もいません。最初のひと呼吸を置いてください。", W/2, H/2); }
+  }
+  requestAnimationFrame(frame);
+}
+setMode(mode); resize(); load(); requestAnimationFrame(frame);
+if (DEMO) $("total").textContent = "デモ表示中（共有なし）";
+</script>
+</body>
+</html>
