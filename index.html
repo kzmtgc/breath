@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ひと呼吸 — みんなの呼吸を並べる</title>
+<title>Breath</title>
 <style>
-  :root { --bg:#0e1424; --panel:#161e33; --line:#2a3552; --text:#e9edf6; --muted:#9aa6c1; --accent:#f3b46b; }
+  :root { --bg:#f4f3f0; --panel:#ffffff; --line:#e1ded7; --text:#1f1f22; --muted:#86868b; --accent:#1f1f22; }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--text);
     font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif; }
@@ -24,33 +24,42 @@
   input[type=text] { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--panel); color:var(--text); font-size:15px; }
   .range { display:flex; align-items:center; gap:10px; font-size:12px; color:var(--muted); }
   .range input { flex:1; accent-color:var(--accent); }
-  .btn { display:inline-block; width:100%; margin-top:18px; padding:12px; border-radius:12px; border:none; background:var(--accent); color:#2a1a08; font-weight:700; font-size:15px; cursor:pointer; }
+  .btn { display:inline-block; width:100%; margin-top:18px; padding:12px; border-radius:12px; border:none; background:var(--accent); color:#fff; font-weight:700; font-size:15px; cursor:pointer; }
   .btn.ghost { background:none; border:1px solid var(--line); color:var(--text); font-weight:500; }
-  .hold { width:100%; height:120px; margin-top:12px; border-radius:16px; border:1px dashed var(--accent); background:rgba(243,180,107,.08);
+  .hold { width:100%; height:120px; margin-top:12px; border-radius:16px; border:1px dashed var(--accent); background:rgba(31,31,34,.03);
     color:var(--text); font-size:16px; cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:none; }
-  .hold.down { background:rgba(243,180,107,.28); }
+  .hold.down { background:rgba(31,31,34,.10); }
   .count { font-size:13px; color:var(--muted); margin-top:10px; text-align:center; }
   .card { margin-top:16px; padding:14px; border-radius:12px; background:var(--panel); font-size:14px; line-height:1.8; }
   .card b { color:var(--accent); }
   .status { font-size:12px; color:var(--muted); margin-top:10px; min-height:1em; }
   .legend { position:absolute; left:16px; bottom:12px; font-size:12px; color:var(--muted); }
   .total { position:absolute; right:16px; top:12px; font-size:13px; color:var(--muted); }
+  main.all { grid-template-columns:1fr; } main.all .side { display:none; }
+  .meter { position:relative; height:10px; border-radius:5px; background:#ecebe7; margin:12px 0 4px; }
+  .meter .band { position:absolute; top:0; bottom:0; border-radius:5px; background:rgba(31,31,34,.16); }
+  .meter .you { position:absolute; top:-4px; width:3px; height:18px; border-radius:2px; background:var(--accent); transform:translateX(-1px); }
+  .meter-l { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); }
+  .eval { margin-top:10px; font-size:13px; line-height:1.75; }
+  .src { font-size:11px; color:var(--muted); margin-top:8px; line-height:1.6; }
 </style>
 </head>
 <body>
 <header>
-  <h1>ひと呼吸</h1>
+  <h1>Breath</h1>
   <div class="tabs">
-    <button id="tabIn" class="on">はじまりの呼吸</button>
-    <button id="tabOut">おわりの呼吸</button>
+    <button data-v="in" class="on">はじまりの呼吸</button>
+    <button data-v="in-all">はじまりのみんなの呼吸</button>
+    <button data-v="out">おわりの呼吸</button>
+    <button data-v="out-all">おわりのみんなの呼吸</button>
   </div>
 </header>
-<main>
+<main id="main">
   <section class="side">
     <!-- 1: 名前とパラメーター -->
     <div class="step on" id="s1">
-      <h2 id="s1title">いまの自分に近づける</h2>
-      <p class="hint">考えずに、指が動くままにスライダーを動かしてください。右の形が「いまの自分っぽい」と思えたらOKです。</p>
+      <h2 id="s1title">いまの呼吸のイメージに近いビジュアルにする</h2>
+      <p class="hint">指が動くままにスライダーを動かしてください。右の形が「いまの自分っぽい」と思えたらOKです。</p>
       <label class="f">名前（ニックネームでOK）</label>
       <input type="text" id="name" maxlength="12" placeholder="例：たぐち">
       <label class="f">いろ</label>
@@ -63,15 +72,15 @@
     </div>
     <!-- 2: 呼吸を記録 -->
     <div class="step" id="s2">
-      <h2>3回、深呼吸をする</h2>
+      <h2>5回、深呼吸をする</h2>
       <p class="hint">息を<b>吸うあいだボタンを押し続け</b>、<b>吐くときに離して</b>ください。スペースキーでもできます。あなたの呼吸の速さが、そのまま形の動きになります。</p>
       <button class="hold" id="hold">押して、吸う　／　離して、吐く</button>
-      <div class="count" id="cnt">あと 3 回</div>
+      <div class="count" id="cnt">あと 5 回</div>
       <button class="btn ghost" id="back1">戻る</button>
     </div>
     <!-- 3: 結果と送信 -->
     <div class="step" id="s3">
-      <h2>あなたのひと呼吸</h2>
+      <h2>あなたの呼吸</h2>
       <div class="card" id="result"></div>
       <button class="btn" id="send">みんなの場に置く</button>
       <button class="btn ghost" id="redo">もう一度呼吸する</button>
@@ -80,8 +89,7 @@
   </section>
   <section class="stage">
     <canvas id="cv"></canvas>
-    <div class="total" id="total"></div>
-    <div class="legend" id="legend">右の場には、置かれた呼吸がそれぞれの速さで並びます。</div>
+    <div class="legend" id="legend"></div>
   </section>
 </main>
 
@@ -94,10 +102,12 @@ const API = qs.get("api") || API_DEFAULT;
 const ROOM = qs.get("room") || "fd13";
 const DEMO = qs.has("demo") || !API;          // APIがなければデモ（この端末の中だけ）
 const POLL_MS = 4000;
+const N_BREATHS = 5;                          // 深呼吸の回数
 const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
 
 /* ===== 状態 ===== */
 let mode = qs.get("mode") === "out" ? "out" : "in";
+let view = mode;               // in / in-all / out / out-all
 const me = { name:"", hue:30, edge:20, wob:30, inhale:4000, exhale:4000 };
 let breaths = [], pressStart = 0, releaseAt = 0, holding = false;
 let others = [];               // 場に並ぶ記録
@@ -105,14 +115,17 @@ let previewPhase = null;       // 記録中のプレビュー用（押してい�
 
 const $ = id => document.getElementById(id);
 function setStep(n){ ["s1","s2","s3"].forEach((s,i)=>$(s).classList.toggle("on", i===n-1)); }
-function setMode(m){
-  mode = m; $("tabIn").classList.toggle("on", m==="in"); $("tabOut").classList.toggle("on", m==="out");
-  $("s1title").textContent = m==="in" ? "いまの自分に近づける" : "授業を終えた、いまの自分に近づける";
-  $("legend").textContent = m==="in" ? "右の場には、置かれた呼吸がそれぞれの速さで並びます。"
-    : "おわりの呼吸：うすい輪がはじまりの呼吸、明るい形がいまの呼吸です。";
-  setStep(1); load();
+function setView(v){
+  const prevMode = mode; view = v; mode = v.startsWith("out") ? "out" : "in";
+  const all = v.endsWith("all");
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  $("main").classList.toggle("all", all);
+  $("s1title").textContent = mode==="in" ? "いまの呼吸のイメージに近いビジュアルにする" : "授業を終えた、いまの呼吸のイメージに近いビジュアルにする";
+  $("legend").textContent = (v==="out-all") ? "点線の輪がはじまりの呼吸、明るい形がおわりの呼吸です。" : "";
+  if (!all && mode !== prevMode) setStep(1);
+  requestAnimationFrame(resize); load();
 }
-$("tabIn").onclick = ()=>setMode("in"); $("tabOut").onclick = ()=>setMode("out");
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => setView(b.dataset.v));
 try { me.name = localStorage.getItem("hitokokyu_name") || ""; $("name").value = me.name; } catch(e){}
 ["hue","edge","wob"].forEach(k => $(k).oninput = e => me[k] = +e.target.value);
 $("name").oninput = e => me.name = e.target.value.trim();
@@ -120,10 +133,10 @@ $("name").oninput = e => me.name = e.target.value.trim();
 $("toBreath").onclick = () => {
   if (!me.name) { $("name").focus(); $("name").placeholder = "名前を入れてください"; return; }
   try { localStorage.setItem("hitokokyu_name", me.name); } catch(e){}
-  breaths = []; releaseAt = 0; $("cnt").textContent = "あと 3 回"; setStep(2);
+  breaths = []; releaseAt = 0; $("cnt").textContent = `あと ${N_BREATHS} 回`; setStep(2);
 };
 $("back1").onclick = () => setStep(1);
-$("redo").onclick = () => { breaths = []; releaseAt = 0; $("cnt").textContent = "あと 3 回"; setStep(2); };
+$("redo").onclick = () => { breaths = []; releaseAt = 0; $("cnt").textContent = `あと ${N_BREATHS} 回`; setStep(2); };
 
 /* ===== 呼吸の記録（押す＝吸う／離す＝吐く） ===== */
 function down(){ if (holding) return; holding = true; $("hold").classList.add("down");
@@ -134,7 +147,7 @@ function up(){ if (!holding) return; holding = false; $("hold").classList.remove
   const now = performance.now();
   breaths.push({ in: Math.min(12000, Math.max(800, now - pressStart)), ex: null });
   releaseAt = now;
-  const left = 3 - breaths.length;
+  const left = N_BREATHS - breaths.length;
   if (left > 0) { $("cnt").textContent = `あと ${left} 回（ゆっくり吐いてから、また押す）`; }
   else { $("cnt").textContent = "最後に、ゆっくり吐ききってください…";
     setTimeout(finish, 2600); }
@@ -151,8 +164,27 @@ function finish(){
     const pc = (prev.inhale + prev.exhale)/1000;
     cmp = `<br>はじまりの呼吸（1回 ${pc.toFixed(1)}秒）から、<b>${cyc > pc ? "ゆっくり" : cyc < pc ? "はやく" : "同じくらい"}</b>になりました。`;
   }
-  $("result").innerHTML = `吸う <b>${(me.inhale/1000).toFixed(1)}秒</b>・吐く <b>${(me.exhale/1000).toFixed(1)}秒</b><br>1分あたり約 <b>${perMin}回</b> の呼吸${cmp}`;
+  $("result").innerHTML = `吸う <b>${(me.inhale/1000).toFixed(1)}秒</b>・吐く <b>${(me.exhale/1000).toFixed(1)}秒</b><br>1分あたり約 <b>${perMin}回</b> の呼吸${cmp}` + evaluate(60/cyc, me.exhale/me.inhale);
   $("status").textContent = ""; setStep(3);
+}
+/* ===== よい深呼吸の目安との比較 =====
+   ・ふだんの呼吸は1分10〜20回、ゆっくりした呼吸は1分4〜10回（Russo, Santarelli & O'Rourke 2017, Breathe 13(4)）
+   ・リラックスに効きやすい中心は1分6回前後＝1回10秒ほど（Lehrer & Gevirtz 2014, Frontiers in Psychology 5）
+   ・吐く息を吸う息より長くすると落ち着きやすい（Balban et al. 2023, Cell Reports Medicine 4） */
+function evaluate(bpm, ratio){
+  let msg;
+  if (bpm < 4) msg = "とても長い呼吸です。苦しくない長さで大丈夫です。";
+  else if (bpm <= 7) msg = "よい深呼吸の目安（1分6回前後）に<b>ほぼ届いています</b>。";
+  else if (bpm <= 10) msg = "<b>ゆっくりした呼吸</b>の範囲（1分4〜10回）に入っています。もう少しゆっくりだと、目安の1分6回に近づきます。";
+  else if (bpm <= 20) msg = "<b>ふだんの呼吸</b>（1分10〜20回）に近い速さです。1回を10秒くらいにすると、深呼吸の目安に近づきます。";
+  else msg = "<b>はやめ</b>の呼吸です。吸う・吐くを、それぞれ倍くらいの長さにしてみてください。";
+  const ex = ratio >= 1.2 ? "吐く息が吸う息より長く、落ち着きやすい形です。"
+           : "次は、吸うより<b>吐くほうを長め</b>にすると、より落ち着きやすくなります。";
+  const pos = Math.min(100, bpm/20*100);
+  return `<div class="meter"><div class="band" style="left:${4/20*100}%;width:${6/20*100}%"></div><div class="you" style="left:${pos}%"></div></div>
+    <div class="meter-l"><span>0</span><span>ゆっくり（4〜10）</span><span>ふだん</span><span>20回/分</span></div>
+    <div class="eval">${msg}${ex}</div>
+    <div class="src">目安：Russo ほか（2017）、Lehrer & Gevirtz（2014）、Balban ほか（2023）</div>`;
 }
 const hold = $("hold");
 hold.addEventListener("pointerdown", e => { e.preventDefault(); down(); });
@@ -169,11 +201,11 @@ $("send").onclick = async () => {
   const r = record();
   $("status").textContent = "置いています…";
   if (DEMO) { const all = demoAll(); all.push(r); localStorage.setItem("hitokokyu_demo", JSON.stringify(all));
-    $("status").textContent = "置きました（デモ：この端末の中だけ）"; load(); return; }
+    $("status").textContent = "置きました（デモ：この端末の中だけ）"; setView(mode+"-all"); return; }
   try {
     await fetch(API, { method:"POST", mode:"no-cors", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify(r) });
-    $("status").textContent = "置きました。右の場に数秒で出てきます。";
-    setTimeout(load, 1200);
+    $("status").textContent = "置きました。みんなの呼吸に数秒で出てきます。";
+    setView(mode+"-all"); setTimeout(load, 1200);
   } catch(e) { $("status").textContent = "送れませんでした。もう一度押すか、Zoomのチャットで呼吸の秒数を共有してください。"; }
 };
 function demoAll(){ try { return JSON.parse(localStorage.getItem("hitokokyu_demo") || "[]"); } catch(e){ return []; } }
@@ -217,7 +249,6 @@ function layout(){
   const top = 36, bottom = 40, cw = W/cols, ch = (H - top - bottom)/rows;
   slots = ps.map((p,i) => ({ p, x: cw*(i%cols + .5), y: top + ch*(Math.floor(i/cols) + .5), r: Math.min(cw,ch)*.26,
     seed: [...p.name].reduce((a,c)=>a+c.charCodeAt(0),0) }));
-  $("total").textContent = ps.length ? `${ps.length}人の呼吸` : "";
 }
 // あたたかい（橙）→ 赤 → 桃 → 紫 → つめたい（青）。緑を通らないように逆回り
 function color(h, a=1, light=62){ const hue = (28 - (h/100)*173 + 360) % 360; return `hsla(${hue},80%,${light}%,${a})`; }
@@ -226,29 +257,59 @@ function breathScale(p, t, seed){ // 0〜1：吸うで大きく、吐くで小�
   if (x < p.inhale) { const k = x/p.inhale; return .5 - .5*Math.cos(Math.PI*k); }
   const k = (x - p.inhale)/p.exhale; return .5 + .5*Math.cos(Math.PI*k);
 }
-function shape(cx, cy, r, p, t, seed, alpha=1, stroke=false){
-  const pts = 120, sharp = p.edge/100, wob = p.wob/100;
-  const lobes = 3 + Math.round(sharp*6);
+// すりガラスの板が6枚。吸うと重なって大きく、吐くとずれて小さく
+// かたち＝板の角（まるい↔とがった）、いろ＝板の色
+// ゆらぎ＝しずか：輪郭がなめらかにゆっくり変わる／ざわざわ：輪郭がギザギザに震え、線そのものが歪む
+function shape(cx, cy, r, p, t, seed, alpha=1, stroke=false, s=.5){
+  const sharp = p.edge/100, wob = p.wob/100, n = 6;
+  const R = r*.74;
+  if (stroke){ // はじまりの呼吸：点線の輪郭だけ
+    ctx.strokeStyle = color(p.hue, .85, 45); ctx.lineWidth = 1.4; ctx.setLineDash([3,4]);
+    plate(cx, cy, R*1.08, sharp, 0, (t/1000)*.08 + seed, t, seed); ctx.stroke(); ctx.setLineDash([]); return;
+  }
+  const spread = R*(.16 + .42*(1-s))*(.5 + wob*.6);
+  const spin = (t/1000)*.18*(.4 + wob) + seed;
+  const at = i => { const a = i/n*Math.PI*2 + spin; return [cx + Math.cos(a)*spread, cy + Math.sin(a)*spread, a*.2]; };
+  ctx.save(); ctx.globalCompositeOperation = "multiply";
+  for (let i=0;i<n;i++){
+    const [x, y, rot] = at(i), hh = p.hue + (i-(n-1)/2)*5;
+    const g = ctx.createRadialGradient(x - R*.35, y - R*.35, R*.05, x, y, R*1.15);
+    g.addColorStop(0, color(hh, alpha*.42, 76)); g.addColorStop(1, color(hh, alpha*.12, 52));
+    plate(x, y, R, sharp, wob, rot, t, seed*7 + i); ctx.fillStyle = g; ctx.fill();
+  }
+  ctx.restore();
+  ctx.save(); // ガラスのふち（白い細い光）。ざわざわでは線もずれて歪む
+  ctx.lineWidth = 1 + wob*.4;
+  for (let i=0;i<n;i++){
+    const [x, y, rot] = at(i);
+    plate(x, y, R, sharp, wob*1.25, rot, t + 137, seed*7 + i + 50);
+    ctx.strokeStyle = `rgba(255,255,255,${alpha*.8})`; ctx.stroke();
+  }
+  ctx.restore();
+}
+function hash(n){ const x = Math.sin(n*127.1 + 311.7)*43758.5453; return x - Math.floor(x); }
+// 角の丸さを変えられる板（スーパー楕円）。wob が大きいほど輪郭にギザギザのノイズがのる
+function plate(x, y, R, sharp, wob, rot, t, sd){
+  // まるい→ひし形→とがった星へ、スライダー全体で均等に変わるように指数で対応づける（2→1→0.45）
+  const N = 120, m = 2*Math.pow(0.225, sharp);
+  const smooth = (1-wob)*.035, jag = wob*wob*.08;     // しずか＝なめらかなうねり／ざわざわ＝細かいギザギザ
+  const tick = Math.floor(t/70);                        // ギザギザは約14コマ/秒で描き直す（線がふつふつ震える）
   ctx.beginPath();
-  for (let i=0;i<=pts;i++){
-    const a = i/pts*Math.PI*2;
-    const spike = Math.pow(Math.abs(Math.cos(a*lobes/2)), 1 + sharp*6) * sharp * .35;
-    const w = wob*.08*Math.sin(a*5 + t/400 + seed) + wob*.05*Math.sin(a*9 - t/260 + seed*2);
-    const rr = r*(1 - sharp*.15 + spike + w);
-    const x = cx + rr*Math.cos(a), y = cy + rr*Math.sin(a);
-    i ? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+  for (let k=0;k<=N;k++){
+    const a = (k%N)/N*Math.PI*2, c = Math.cos(a), si = Math.sin(a);
+    let rr = R / Math.pow(Math.pow(Math.abs(c), m) + Math.pow(Math.abs(si), m), 1/m);
+    rr *= 1 + .4*sharp*sharp;                           // とがるほど面積が減るので少し大きくして見た目の大きさをそろえる
+    rr *= 1 + smooth*Math.sin(a*3 + t/900 + sd) + smooth*.6*Math.sin(a*2 - t/1300 + sd*2)
+            + jag*(hash((k%N) + sd*101 + tick*7.3) - .5) + jag*.6*Math.sin(a*17 + t/90 + sd);
+    const X = x + rr*Math.cos(a + rot), Y = y + rr*Math.sin(a + rot);
+    k ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
   }
   ctx.closePath();
-  if (stroke){ ctx.strokeStyle = color(p.hue, alpha*.7, 70); ctx.lineWidth = 1.5; ctx.stroke(); return; }
-  const g = ctx.createRadialGradient(cx, cy, r*.1, cx, cy, r*1.3);
-  g.addColorStop(0, color(p.hue, alpha, 78)); g.addColorStop(1, color(p.hue, alpha*.15, 45));
-  ctx.shadowColor = color(p.hue, alpha*.8, 60); ctx.shadowBlur = 30;
-  ctx.fillStyle = g; ctx.fill(); ctx.shadowBlur = 0;
 }
 function frame(t){
   ctx.clearRect(0,0,W,H);
   // 自分のプレビュー（手順1・2のあいだは大きく中央に）
-  const editing = $("s1").classList.contains("on") || $("s2").classList.contains("on");
+  const editing = !view.endsWith("all");   // 自分のタブでは自分の形だけ、みんなのタブでは全員
   if (editing){
     const p = { ...me };
     let s;
@@ -260,28 +321,28 @@ function frame(t){
       s = previewPhase;
     } else s = breathScale(p, t, 0);
     const R = Math.min(W,H)*.22;
-    shape(W/2, H/2, R*(.6 + .45*s), p, t, 0);
-    ctx.fillStyle = "rgba(233,237,246,.7)"; ctx.font = "14px sans-serif"; ctx.textAlign = "center";
+    shape(W/2, H/2, R*(.6 + .45*s), p, t, 0, 1, false, s);
+    ctx.fillStyle = "rgba(31,31,34,.6)"; ctx.font = "14px sans-serif"; ctx.textAlign = "center";
     ctx.fillText(me.name || "あなた", W/2, H/2 + R*1.35);
   } else {
     slots.forEach(({p,x,y,r,seed}) => {
       const cur = mode==="out" ? (p.out || p.in) : p.in;
-      if (mode==="out" && p.in && p.out) { // はじまりの呼吸をうすい輪で
+      if (mode==="out" && p.in && p.out) { // はじまりの呼吸を点線の輪で
         shape(x, y, r*(.6 + .45*breathScale(p.in, t, seed)), p.in, t, seed, .55, true);
       }
       const a = (mode==="out" && !p.out) ? .35 : 1;
-      shape(x, y, r*(.6 + .45*breathScale(cur, t, seed)), cur, t, seed, a);
-      ctx.fillStyle = `rgba(233,237,246,${a*.75})`; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
+      const bs = breathScale(cur, t, seed);
+      shape(x, y, r*(.6 + .45*bs), cur, t, seed, a, false, bs);
+      ctx.fillStyle = `rgba(31,31,34,${a*.6})`; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
       const sec = ((cur.inhale+cur.exhale)/1000).toFixed(1);
       ctx.fillText(`${p.name}　${sec}秒`, x, y + r*1.45);
     });
-    if (!slots.length){ ctx.fillStyle = "rgba(154,166,193,.8)"; ctx.font = "14px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("まだ誰もいません。最初のひと呼吸を置いてください。", W/2, H/2); }
+    if (!slots.length){ ctx.fillStyle = "rgba(134,134,139,.9)"; ctx.font = "14px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("まだ誰もいません。最初の呼吸を置いてください。", W/2, H/2); }
   }
   requestAnimationFrame(frame);
 }
-setMode(mode); resize(); load(); requestAnimationFrame(frame);
-if (DEMO) $("total").textContent = "デモ表示中（共有なし）";
+setView(view); resize(); load(); requestAnimationFrame(frame);
 </script>
 </body>
 </html>
